@@ -1822,6 +1822,10 @@ void myIrqHandlerFIFO(void) {
 
 void myIrqHandlerVBlank(void) {
   while (1) {
+	// RA PoC: frame counter, check it with the in-game RAM viewer at 0x027FFA30
+    sharedAddr[9]++;
+	// Try to copy the value of the current character
+	sharedAddr[10] = *(vu32*)0x023CDD40;
 	#ifdef DEBUG		
 	nocashMessage("myIrqHandlerVBlank");
 	#endif	
