@@ -91,7 +91,9 @@
 	.global soundFreq
 	.global cacheBlockSize
 	.global bannerSavPath
-	.global version
+	.global version	
+	.global raEngineCluster
+	.global raEngineSize
 @---------------------------------------------------------------------------------
 	.align	4
 	.arm
@@ -259,6 +261,11 @@ bannerSavPath:
 	.space	64
 version:
 	.space	20
+.balign 4
+raEngineCluster:
+	.word	0x00000000
+raEngineSize:
+	.word	0x00000000
 .align 4
 
 startUp:

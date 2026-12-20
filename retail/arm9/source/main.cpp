@@ -34,6 +34,7 @@ std::string apFixOverlaysPath;
 std::string musicsFilePath;
 std::string pageFilePath;
 std::string sharedFontPath;
+std::string raEnginePath;
 
 typedef struct {
 	char gameTitle[12];			//!< 12 characters for the game title.
@@ -451,6 +452,7 @@ static int runNdsFile(configuration* conf) {
 	struct stat stPage;
 	struct stat stManual;
 	struct stat stTwlFont;
+	struct stat stRaEngine;
 	u32 clusterSav = 0;
 	u32 clusterDonor = 0;
 	// u32 clusterGba = 0;
@@ -470,6 +472,8 @@ static int runNdsFile(configuration* conf) {
 	u32 clusterPageFile = 0;
 	u32 clusterManual = 0;
 	u32 clusterTwlFont = 0;
+	u32 clusterRaEngine = 0;
+	u32 sizeRaEngine = 0;
 
 	if (stat(conf->ndsPath, &st) < 0) {
 		return -2;
@@ -579,7 +583,12 @@ static int runNdsFile(configuration* conf) {
 		clusterTwlFont = stTwlFont.st_ino;
 	}
 
-	return runNds(st.st_ino, clusterSav, clusterDonor, /* clusterGba, clusterGbaSav, */ clusterQuit, clusterWideCheat, clusterApPatch, clusterApPatchPostCardRead, clusterDSi2DSSave, clusterCheat, clusterPatchOffsetCache, clusterRamDump, clusterSrParams, clusterScreenshot, apFixOverlaysCluster, musicCluster, clusterPageFile, clusterManual, clusterTwlFont, conf);
+	if (stat(raEnginePath.c_str(), &stRaEngine) >= 0) {
+		clusterRaEngine = stRaEngine.st_ino;
+		sizeRaEngine = stRaEngine.st_size;
+	}
+
+	return runNds(st.st_ino, clusterSav, clusterDonor, /* clusterGba, clusterGbaSav, */ clusterQuit, clusterWideCheat, clusterApPatch, clusterApPatchPostCardRead, clusterDSi2DSSave, clusterCheat, clusterPatchOffsetCache, clusterRamDump, clusterSrParams, clusterScreenshot, apFixOverlaysCluster, musicCluster, clusterPageFile, clusterManual, clusterTwlFont, clusterRaEngine, sizeRaEngine, conf);
 }
 
 int main(int argc, char** argv) {

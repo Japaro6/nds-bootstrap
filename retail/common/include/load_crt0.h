@@ -77,6 +77,8 @@ typedef struct loadCrt0 {
 	u16 cacheBlockSize;
 	char bannerSavPath[64];
 	unsigned char version[20];
+	u32  raEngineCluster;
+	u32  raEngineSize;
 } loadCrt0;
 
 #endif // LOAD_CRT0_H

@@ -78,6 +78,7 @@ extern std::string apFixOverlaysPath;
 extern std::string musicsFilePath;
 extern std::string pageFilePath;
 extern std::string sharedFontPath;
+extern std::string raEnginePath;
 
 extern u8* lz77ImageBuffer;
 #define sizeof_lz77ImageBuffer 0x30000
@@ -249,6 +250,15 @@ static void createRamDumpBin(configuration* conf) {
 		}
 	}
 }
+
+static void setRaEnginePath(configuration* conf) {
+	if (dsiFeatures() && !conf->b4dsMode)
+	{
+		raEnginePath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+		raEnginePath.append("/_nds/ra/ra_engine.bin");
+	}
+}
+
 
 static void createApFixOverlayBin(configuration* conf) {
 	if (dsiFeatures() && !conf->b4dsMode)
@@ -2867,6 +2877,9 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 
 	// Create AP-fixed overlay binary
 	createApFixOverlayBin(conf);
+
+	// Set the RA engine path
+	setRaEnginePath(conf);
 
 	if ((!dsiFeatures() || conf->b4dsMode) || (conf->valueBits4 & BIT(0)) || !conf->isDSiWare) {
 		// Update modified date
