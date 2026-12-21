@@ -33,8 +33,8 @@ endif
 # all directories are relative to this makefile
 #---------------------------------------------------------------------------------
 BUILD		:=	build
-SOURCES		:=	source source/flashcard source/polarssl source/twltool source/gm9i source/nand mbedtls libeasysave/source/ini ../common/source_general
-INCLUDES	:=	include include/flashcard include/polarssl include/twltool include/gm9i include/nand libeasysave/include ../common/include
+SOURCES		:=	source source/flashcard source/polarssl source/twltool source/gm9i source/nand mbedtls libeasysave/source/ini ../common/source_general rcheevos/src/hash rcheevos/src/util
+INCLUDES	:=	include include/flashcard include/polarssl include/twltool include/gm9i include/nand libeasysave/include ../common/include rcheevos/include
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -46,7 +46,7 @@ CFLAGS	:=	-g -Wall -O2\
 			-ffast-math \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -DARM9 -DNO_CARDID -DDEFAULT_CARD_READ_DMA
+CFLAGS	+=	$(INCLUDE) -DARM9 -DNO_CARDID -DDEFAULT_CARD_READ_DMA -DRC_HASH_NO_DISC -DRC_HASH_NO_ZIP -DRC_HASH_NO_ENCRYPTED
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) $(INCLUDE)
