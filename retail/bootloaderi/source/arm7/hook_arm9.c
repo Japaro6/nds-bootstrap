@@ -233,6 +233,7 @@ int hookNdsRetailArm9(
 	extern bool dataToPreloadFound(const tNDSHeader* ndsHeader);
 	const char* romTid = getRomTid(ndsHeader);
 	const bool laterSdk = ((moduleParams->sdk_version >= 0x2008000 && moduleParams->sdk_version != 0x2012774) || moduleParams->sdk_version == 0x20029A8);
+	extern bool raEngineEnabled(void);
 
 	ce9->fileCluster            = fileCluster;
 	ce9->saveCluster            = saveCluster;
@@ -365,6 +366,9 @@ int hookNdsRetailArm9(
 					size = (consoleModel > 0 ? dev_CACHE_ADRESS_SIZE_DSIMODE : retail_CACHE_ADRESS_SIZE_DSIMODE);
 				} else {
 					size = (consoleModel > 0 ? dev_CACHE_ADRESS_SIZE : retail_CACHE_ADRESS_SIZE);
+					if (raEngineEnabled()) {
+						size -= RA_ENGINE_SIZE;
+					}
 				}
 			}
 			ce9->romLocation = ce9->cacheAddress;

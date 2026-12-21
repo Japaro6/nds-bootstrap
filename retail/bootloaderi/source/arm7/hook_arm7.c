@@ -67,6 +67,7 @@
 extern u32 newArm7binarySize;
 extern u32 newArm7ibinarySize;
 bool igmAccessible = true;
+extern bool raEngineEnabled(void);
 
 static const int MAX_HANDLER_LEN = 50;
 
@@ -542,7 +543,7 @@ int hookNdsRetailArm7(
 	}*/
 	// }
 
-	if (consoleModel > 0 && !dsiMode && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_ENGINE_SIZE)) {
+	if (raEngineEnabled()) {
 		aFile raFile;
 		getFileFromCluster(&raFile, raEngineCluster, bootstrapOnFlashcard);
 		if (raFile.firstCluster != CLUSTER_FREE) {

@@ -135,6 +135,9 @@ extern u8 dmaRomRead_LED;
 extern u8 soundFreq;
 extern u16 cacheBlockSize;
 extern char version[20];
+extern u32 raEngineCluster;
+extern u32 raEngineSize;
+extern bool dsiModeConfirmed;
 
 extern u8 _io_dldi_size;
 bool scfgSdmmcEnabled = false;
@@ -216,6 +219,10 @@ static void NTR_BIOS() {
 
 bool scfgBios9i(void) {
 	return ((REG_SCFG_EXT == 0) ? ((u8)a9ScfgRom == 1) : !(REG_SCFG_ROM & BIT(1)));
+}
+
+bool raEngineEnabled(void) {
+	return (consoleModel > 0 && !dsiModeConfirmed && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_ENGINE_SIZE));
 }
 
 static void initMBK(void) {
@@ -880,9 +887,20 @@ bool romLocationAdjust(const tNDSHeader* ndsHeader, const bool laterSdk, const b
 	} else if (*romLocation == 0x0D000000-blockSize) {
 		*romLocation += blockSize;
 	}
-	if (*romLocation == (consoleModel > 0 ? 0x0E000000 : 0x0D000000)) {
+
+	u32 ramEnd;
+	if (raEngineEnabled()) {
+		ramEnd = RA_ENGINE_LOCATION;
+	} else if (consoleModel > 0) {
+		ramEnd = 0x0E000000;
+	} else {
+		ramEnd = 0x0D000000;
+	}
+
+	if (*romLocation == ramEnd) {
 		*romLocation = sharedWramEnabled ? 0x036F8000 : 0x03700000;
 	}
+
 	return (*romLocation != romLocationOld);
 }
 
@@ -917,6 +935,10 @@ static bool isROMLoadableInRAM(const tDSiHeader* dsiHeader, const tNDSHeader* nd
 			romSizeLimit -= retail_CACHE_ADRESS_SIZE_TWLSDK_SMALL;
 		} else {
 			romSizeLimit += wramSize;
+		}
+
+		if (raEngineEnabled()) {
+			romSizeLimit -= RA_ENGINE_SIZE;
 		}
 
 		u32 romOffset = 0;
@@ -1063,6 +1085,10 @@ bool dataToPreloadFound(const tNDSHeader* ndsHeader) {
 		return (dataToPreloadSize[0] > 0 && dataToPreloadFullSize() <= retail_CACHE_ADRESS_SIZE_BROWSER-0x40000);
 	}
 	const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
+
+	if (raEngineEnabled() && (dataToPreloadFullSize() > (dev_CACHE_ADRESS_SIZE - RA_ENGINE_SIZE - 0x40000))) {
+		return false;
+	}
 
 	return (dataToPreloadSize[0] > 0 && dataToPreloadFullSize() <= (consoleModel > 0 ? (dsiModeConfirmed ? (ndsHeader->unitCode > 0 ? (cheatsEnabled ? dev_CACHE_ADRESS_SIZE_TWLSDK_CHEAT : dev_CACHE_ADRESS_SIZE_TWLSDK) : dev_CACHE_ADRESS_SIZE_DSIMODE) : dev_CACHE_ADRESS_SIZE) : (dsiModeConfirmed ? (ndsHeader->unitCode > 0 ? (cheatsEnabled ? retail_CACHE_ADRESS_SIZE_TWLSDK_CHEAT : retail_CACHE_ADRESS_SIZE_TWLSDK) : retail_CACHE_ADRESS_SIZE_DSIMODE) : retail_CACHE_ADRESS_SIZE))-0x40000);
 }
