@@ -350,6 +350,9 @@ int hookNdsRetailArm7(
 	extern u32 cheatEngineOffset;
 	extern u32 quitFileCluster;
 
+	extern u32 raEngineCluster;
+	extern u32 raEngineSize;
+
 	// if (!ce7NotFound) {
 	/*	u32 intr_vblank_orig_return = *(u32*)0x2FFC004;
 		intr_vblank_orig_return += 0x2FFC008;
@@ -538,6 +541,16 @@ int hookNdsRetailArm7(
 		ce7->valueBits |= b_ipcEveryFrame;
 	}*/
 	// }
+
+	if (consoleModel > 0 && !dsiMode && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_ENGINE_SIZE)) {
+		aFile raFile;
+		getFileFromCluster(&raFile, raEngineCluster, bootstrapOnFlashcard);
+		if (raFile.firstCluster != CLUSTER_FREE) {
+			fileRead((char*)RA_ENGINE_LOCATION, &raFile, 0, raEngineSize);
+			dbg_printf("RA Engine loaded\n");
+		}
+	}
+
 
 	if (cheatEngineOffset == 0) goto hookNdsRetailArm7Done;
 
