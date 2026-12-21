@@ -1826,6 +1826,14 @@ void myIrqHandlerVBlank(void) {
     sharedAddr[9]++;
 	// Try to copy the value of the current character
 	sharedAddr[10] = *(vu32*)0x023CDD40;
+	#ifndef TWLSDK
+		// Call the RA engine if it was loaded: 3DS only (32 MB RAM), checked with its magic number
+		if (consoleModel > 0 && *(u32*)RA_ENGINE_LOCATION == RA_ENGINE_MAGIC) {
+			void (*raFrame)(void) = (void (*)(void))(RA_ENGINE_ENTRY | 1);
+			raFrame();
+		}
+	#endif
+
 	#ifdef DEBUG		
 	nocashMessage("myIrqHandlerVBlank");
 	#endif	
