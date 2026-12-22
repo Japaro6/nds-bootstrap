@@ -96,6 +96,8 @@
 	.global raEngineSize
 	.global raSetCluster
 	.global raSetSize
+	.global raJournalCluster
+	.global raJournalSize
 @---------------------------------------------------------------------------------
 	.align	4
 	.arm
@@ -271,6 +273,10 @@ raEngineSize:
 raSetCluster:
 	.word	0x00000000
 raSetSize:
+	.word	0x00000000
+raJournalCluster:
+	.word	0x00000000
+raJournalSize:
 	.word	0x00000000
 .align 4
 

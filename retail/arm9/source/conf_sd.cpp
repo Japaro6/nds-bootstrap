@@ -82,6 +82,7 @@ extern std::string pageFilePath;
 extern std::string sharedFontPath;
 extern std::string raEnginePath;
 extern std::string raSetPath;
+extern std::string raJournalPath;
 
 extern u8* lz77ImageBuffer;
 #define sizeof_lz77ImageBuffer 0x30000
@@ -262,7 +263,7 @@ static void setRaEnginePath(configuration* conf) {
 	}
 }
 
-static void setRaSetPath(configuration* conf) {
+static void setRaPaths(configuration* conf) {
 	struct stat st;
 	if (raEnginePath.empty() || stat(raEnginePath.c_str(), &st) < 0 || conf->consoleModel == 0) {
 		return;
@@ -274,9 +275,39 @@ static void setRaSetPath(configuration* conf) {
 		raSetPath.append("/_nds/ra/games/");
 		raSetPath.append(hash);
 		raSetPath.append(".txt");
+
+		raJournalPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+		raJournalPath.append("/_nds/ra/unlocks/");
+		raJournalPath.append(hash);
+		raJournalPath.append(".bin");
 	}
 }
 
+static void createRaJournal(configuration* conf) {
+	if (!raJournalPath.empty()) {
+		off_t size = getFileSize(raJournalPath.c_str());
+		if (size == 0) {
+			std::string path = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+			path.append("/_nds/ra/unlocks");
+			mkdir(path.c_str(), 0777);
+			FILE* file = fopen(raJournalPath.c_str(), "wb");
+			if (file == NULL) {
+				raJournalPath.clear();
+			} else {
+				u8 zeros[512] = {0};
+				for (u32 i = 0; i < RA_JOURNAL_SIZE / sizeof(zeros); i++) {
+					fwrite(zeros, 1, sizeof(zeros), file);
+				}
+				fclose(file);
+				if (getFileSize(raJournalPath.c_str()) != RA_JOURNAL_SIZE) {
+					raJournalPath.clear();
+				}
+			}
+		} else if (size != RA_JOURNAL_SIZE) {
+			raJournalPath.clear();
+		}
+	}
+}
 
 static void createApFixOverlayBin(configuration* conf) {
 	if (dsiFeatures() && !conf->b4dsMode)
@@ -892,6 +923,13 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 			conf->initDisc = true;
 		}
 	}
+
+	// Set the RA engine path
+	setRaEnginePath(conf);
+	// Set the achievement set path of the game.
+	setRaPaths(conf);
+	// Create the RA journal for a game.
+	createRaJournal(conf);
 
 	if (dsiFeatures() && !conf->b4dsMode) {
 		loadColorLut(conf->bootstrapOnFlashcard, conf->phatColors);
@@ -2895,11 +2933,6 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 
 	// Create AP-fixed overlay binary
 	createApFixOverlayBin(conf);
-
-	// Set the RA engine path
-	setRaEnginePath(conf);
-	// Set the achievement set path of the game.
-	setRaSetPath(conf);
 
 	if ((!dsiFeatures() || conf->b4dsMode) || (conf->valueBits4 & BIT(0)) || !conf->isDSiWare) {
 		// Update modified date
