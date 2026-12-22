@@ -94,6 +94,8 @@
 	.global version
 	.global raEngineCluster
 	.global raEngineSize
+	.global raSetCluster
+	.global raSetSize
 @---------------------------------------------------------------------------------
 	.align	4
 	.arm
@@ -265,6 +267,10 @@ version:
 raEngineCluster:
 	.word	0x00000000
 raEngineSize:
+	.word	0x00000000
+raSetCluster:
+	.word	0x00000000
+raSetSize:
 	.word	0x00000000
 .align 4
 

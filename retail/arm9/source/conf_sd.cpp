@@ -44,6 +44,8 @@
 #include "twlClockExcludeMap.h"
 #include "colorLutBlacklist.h"
 
+#include "rc_hash.h"
+
 #define REG_SCFG_EXT7 *(u32*)0x02FFFDF0
 
 #define ntrPageFileSize 0x400000
@@ -79,6 +81,7 @@ extern std::string musicsFilePath;
 extern std::string pageFilePath;
 extern std::string sharedFontPath;
 extern std::string raEnginePath;
+extern std::string raSetPath;
 
 extern u8* lz77ImageBuffer;
 #define sizeof_lz77ImageBuffer 0x30000
@@ -256,6 +259,21 @@ static void setRaEnginePath(configuration* conf) {
 	{
 		raEnginePath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
 		raEnginePath.append("/_nds/ra/ra_engine.bin");
+	}
+}
+
+static void setRaSetPath(configuration* conf) {
+	struct stat st;
+	if (raEnginePath.empty() || stat(raEnginePath.c_str(), &st) < 0 || conf->consoleModel == 0) {
+		return;
+	}
+
+	char hash[33];
+	if (rc_hash_generate_from_file(hash, RC_CONSOLE_NINTENDO_DS, conf->ndsPath)) {
+		raSetPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+		raSetPath.append("/_nds/ra/games/");
+		raSetPath.append(hash);
+		raSetPath.append(".txt");
 	}
 }
 
@@ -2880,6 +2898,8 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 
 	// Set the RA engine path
 	setRaEnginePath(conf);
+	// Set the achievement set path of the game.
+	setRaSetPath(conf);
 
 	if ((!dsiFeatures() || conf->b4dsMode) || (conf->valueBits4 & BIT(0)) || !conf->isDSiWare) {
 		// Update modified date

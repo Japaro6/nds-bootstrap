@@ -354,6 +354,10 @@ int hookNdsRetailArm7(
 	extern u32 raEngineCluster;
 	extern u32 raEngineSize;
 
+	extern u32 raSetCluster;
+	extern u32 raSetSize;
+
+
 	// if (!ce7NotFound) {
 	/*	u32 intr_vblank_orig_return = *(u32*)0x2FFC004;
 		intr_vblank_orig_return += 0x2FFC008;
@@ -544,11 +548,22 @@ int hookNdsRetailArm7(
 	// }
 
 	if (raEngineEnabled()) {
-		aFile raFile;
-		getFileFromCluster(&raFile, raEngineCluster, bootstrapOnFlashcard);
-		if (raFile.firstCluster != CLUSTER_FREE) {
-			fileRead((char*)RA_ENGINE_LOCATION, &raFile, 0, raEngineSize);
+		aFile raEngineFile;
+		getFileFromCluster(&raEngineFile, raEngineCluster, bootstrapOnFlashcard);
+		if (raEngineFile.firstCluster != CLUSTER_FREE) {
+			fileRead((char*)RA_ENGINE_LOCATION, &raEngineFile, 0, raEngineSize);
 			dbg_printf("RA Engine loaded\n");
+		}
+
+		*(u32*)RA_SET_LOCATION = 0;
+		if (raSetCluster != 0 && raSetSize > 0 && raSetSize <= RA_SET_SIZE - 5) {
+			aFile raSetFile;
+			getFileFromCluster(&raSetFile, raSetCluster, bootstrapOnFlashcard);
+			if (raSetFile.firstCluster != CLUSTER_FREE) {
+				fileRead((char*)(RA_SET_LOCATION + 4), &raSetFile, 0, raSetSize);
+				*(u32*)RA_SET_LOCATION = raSetSize;
+				dbg_printf("RA set loaded\n");
+			}
 		}
 	}
 

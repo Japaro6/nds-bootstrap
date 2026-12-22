@@ -79,6 +79,8 @@ typedef struct loadCrt0 {
 	unsigned char version[20];
 	u32  raEngineCluster;
 	u32  raEngineSize;
+	u32  raSetCluster;
+	u32  raSetSize;
 } loadCrt0;
 
 #endif // LOAD_CRT0_H
