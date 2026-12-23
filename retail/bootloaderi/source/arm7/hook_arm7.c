@@ -357,6 +357,9 @@ int hookNdsRetailArm7(
 	extern u32 raSetCluster;
 	extern u32 raSetSize;
 
+	extern u32 raJournalCluster;
+	extern u32 raJournalSize;
+
 
 	// if (!ce7NotFound) {
 	/*	u32 intr_vblank_orig_return = *(u32*)0x2FFC004;
@@ -563,6 +566,16 @@ int hookNdsRetailArm7(
 				fileRead((char*)(RA_SET_LOCATION + 4), &raSetFile, 0, raSetSize);
 				*(u32*)RA_SET_LOCATION = raSetSize;
 				dbg_printf("RA set loaded\n");
+			}
+		}
+		toncset((char*)RA_JOURNAL_LOCATION, 0, RA_JOURNAL_SIZE);
+		if (raJournalCluster != 0 && raJournalSize == RA_JOURNAL_SIZE) {
+			aFile raJournalFile;
+			getFileFromCluster(&raJournalFile, raJournalCluster, bootstrapOnFlashcard);
+			if (raJournalFile.firstCluster != CLUSTER_FREE) {
+				fileRead((char*)RA_JOURNAL_LOCATION, &raJournalFile, 0, RA_JOURNAL_SIZE);
+				ce7->raJournalCluster = raJournalCluster;
+				dbg_printf("RA journal loaded\n");
 			}
 		}
 	}

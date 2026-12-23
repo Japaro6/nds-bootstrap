@@ -222,7 +222,7 @@ bool scfgBios9i(void) {
 }
 
 bool raEngineEnabled(void) {
-	return (consoleModel > 0 && !dsiModeConfirmed && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_SET_LOCATION - RA_ENGINE_LOCATION));
+	return (consoleModel > 0 && !dsiModeConfirmed && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_JOURNAL_LOCATION - RA_ENGINE_LOCATION));
 }
 
 static void initMBK(void) {

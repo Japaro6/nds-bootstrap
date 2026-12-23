@@ -121,6 +121,7 @@ extern u8 dmaRomRead_LED;
 extern u8 remappedKeys[12];
 extern u16 igmHotkey;
 extern u16 screenSwapHotkey;
+extern u32 raJournalCluster;
 
 #ifdef TWLSDK
 vu32* volatile sharedAddr = (vu32*)CARDENGINE_SHARED_ADDRESS_SDK5;
