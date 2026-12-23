@@ -173,6 +173,9 @@ static aFile srParamsFile;
 static aFile screenshotFile;
 static aFile pageFile;
 static aFile manualFile;
+static aFile raJournalFile;
+static u32 raSavedRecords = 0; // journal records already on the SD card
+static volatile bool sdBusy = false; // SD access in progress without saveMutex
 
 static int saveTimer = 0;
 
@@ -294,6 +297,14 @@ static void driveInitialize(void) {
 	getFileFromCluster(&screenshotFile, screenshotCluster, (valueBits & bootstrapOnFlashcard));
 	getFileFromCluster(&pageFile, pageFileCluster, (valueBits & bootstrapOnFlashcard));
 	getFileFromCluster(&manualFile, manualCluster, (valueBits & bootstrapOnFlashcard));
+	#ifndef TWLSDK
+	if (raJournalCluster != 0) {
+		getFileFromCluster(&raJournalFile, raJournalCluster, (valueBits & bootstrapOnFlashcard));
+		while (raSavedRecords < RA_JOURNAL_RECORDS && *(vu32*)(RA_JOURNAL_LOCATION + raSavedRecords * RA_RECORD_SIZE) != 0) {
+			raSavedRecords++;
+		}
+	}
+	#endif
 
 	//romFile = getFileFromCluster(fileCluster);
 	//buildFatTableCache(&romFile, 0);
@@ -1315,7 +1326,9 @@ static void nandRead(void) {
 	//driveInitialize();
 	//cardReadLED(true, true);    // When a file is loading, turn on LED for card read indicator
 	sdmmc_set_ndma_slot(4);
+	sdBusy = true;
 	fileRead((char *)memory, savFile, flash, len);
+	sdBusy = false;
 	sdmmc_set_ndma_slot(0);
 	//cardReadLED(false, true);
 }
@@ -1346,7 +1359,9 @@ static void nandWrite(void) {
 	saveTimer = 1;			// When we're saving, power button does nothing, in order to prevent corruption.
 	//cardReadLED(true, true);    // When a file is loading, turn on LED for card read indicator
 	sdmmc_set_ndma_slot(4);
+	sdBusy = true;
 	fileWrite((char *)memory, savFile, flash, len);
+	sdBusy = false;
 	sdmmc_set_ndma_slot(0);
 	//cardReadLED(false, true);
 }
@@ -1820,6 +1835,35 @@ void myIrqHandlerFIFO(void) {
 	}
 }
 
+#ifndef TWLSDK
+// Saves new unlock records, one 512-byte sector at a time.
+// If the SD card is busy, does nothing: it is retried on the next frame.
+static void raJournalFlush(void) {
+	if (raJournalCluster != 0 && driveInited
+		&& raSavedRecords < RA_JOURNAL_RECORDS
+		&& *(vu32*)(RA_JOURNAL_LOCATION + raSavedRecords * RA_RECORD_SIZE) != 0
+		&& !readOngoing && !sdBusy && !isSdEjected()
+		&& tryLockMutex(&saveMutex)) {
+			const u32 offset = (raSavedRecords * RA_RECORD_SIZE) & ~511; // start of the sector
+			const u32 sectorEnd = (offset + 512) / RA_RECORD_SIZE; // first record of the next sector
+
+			const int oldIME = enterCriticalSection();
+			sdmmc_set_ndma_slot(4);
+			const u32 written = fileWrite((char*)(RA_JOURNAL_LOCATION + offset), &raJournalFile, offset, 512);
+			sdmmc_set_ndma_slot(0);
+			leaveCriticalSection(oldIME);
+
+			if (written == 512) {
+					while (raSavedRecords < sectorEnd
+						&& *(vu32*)(RA_JOURNAL_LOCATION + raSavedRecords * RA_RECORD_SIZE) != 0) {
+							raSavedRecords++;
+					}
+			}
+			unlockMutex(&saveMutex);
+	}
+}
+#endif
+
 
 void myIrqHandlerVBlank(void) {
   while (1) {
@@ -1830,6 +1874,7 @@ void myIrqHandlerVBlank(void) {
 		if (consoleModel > 0 && *(u32*)RA_ENGINE_LOCATION == RA_ENGINE_MAGIC) {
 			void (*raFrame)(void) = (void (*)(void))(RA_ENGINE_ENTRY | 1);
 			raFrame();
+			raJournalFlush();
 		}
 	#endif
 
@@ -2517,8 +2562,10 @@ bool cardRead(u32 dma, u32 src, void *dst, u32 len) {
 		//ndmaUsed = false;
 		#ifdef DEBUG	
 		nocashMessage("fileRead romFile");
-		#endif	
+		#endif
+		sdBusy = true;
 		fileRead(dst, romFile, src, len);
+		sdBusy = false;
 		//ndmaUsed = true;
 		cardReadLED(false, false);    // After loading is done, turn off LED for card read indicator
 	}
