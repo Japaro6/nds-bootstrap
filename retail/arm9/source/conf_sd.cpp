@@ -263,23 +263,54 @@ static void setRaEnginePath(configuration* conf) {
 	}
 }
 
+// Reads the RA username: the first line of account.txt, written by RA Sync.
+// It is used as a folder name, so only simple characters are accepted.
+static std::string readRaUsername(configuration* conf) {
+	std::string username;
+	char line[33] = {0};
+	std::string path = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+	path.append("/_nds/ra/account.txt");
+
+	FILE* file = fopen(path.c_str(), "rb");
+	if (file != NULL) {
+			if (fgets(line, sizeof(line), file) != NULL) {
+					size_t length = strcspn(line, "\r\n");
+					bool valid = length > 0 && length < 32;
+					for (size_t i = 0; valid && i < length; i++) {
+							char c = line[i];
+							valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+					}
+					if (valid) {
+							username.assign(line, length);
+					}
+			}
+			fclose(file);
+	}
+	return username;
+}
+
 static void setRaPaths(configuration* conf) {
 	struct stat st;
-	if (raEnginePath.empty() || stat(raEnginePath.c_str(), &st) < 0 || conf->consoleModel == 0) {
-		return;
-	}
+	std::string username = readRaUsername(conf);
 
-	char hash[33];
-	if (rc_hash_generate_from_file(hash, RC_CONSOLE_NINTENDO_DS, conf->ndsPath)) {
-		raSetPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
-		raSetPath.append("/_nds/ra/games/");
-		raSetPath.append(hash);
-		raSetPath.append(".txt");
+	if (username.empty()) {
+			raEnginePath.clear(); // no account: RA is off, the game starts normally
+	} else if (!raEnginePath.empty() && stat(raEnginePath.c_str(), &st) >= 0 && conf->consoleModel != 0) {
+			char hash[33];
+			if (rc_hash_generate_from_file(hash, RC_CONSOLE_NINTENDO_DS, conf->ndsPath)) {
+				raSetPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+				raSetPath.append("/_nds/ra/games/");
+				raSetPath.append(hash);
+				raSetPath.append(".txt");
 
-		raJournalPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
-		raJournalPath.append("/_nds/ra/unlocks/");
-		raJournalPath.append(hash);
-		raJournalPath.append(".bin");
+				// Each account has its own folder of journals
+				raJournalPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+				raJournalPath.append("/_nds/ra/unlocks/");
+				raJournalPath.append(username);
+				raJournalPath.append("/");
+				raJournalPath.append(hash);
+				raJournalPath.append(".bin");
+			}
 	}
 }
 
@@ -289,6 +320,8 @@ static void createRaJournal(configuration* conf) {
 		if (size == 0) {
 			std::string path = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
 			path.append("/_nds/ra/unlocks");
+			mkdir(path.c_str(), 0777);
+			path = raJournalPath.substr(0, raJournalPath.rfind('/')); // folder of the account
 			mkdir(path.c_str(), 0777);
 			FILE* file = fopen(raJournalPath.c_str(), "wb");
 			if (file == NULL) {
