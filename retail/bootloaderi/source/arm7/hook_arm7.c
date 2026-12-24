@@ -554,7 +554,7 @@ int hookNdsRetailArm7(
 		aFile raEngineFile;
 		getFileFromCluster(&raEngineFile, raEngineCluster, bootstrapOnFlashcard);
 		if (raEngineFile.firstCluster != CLUSTER_FREE) {
-			fileRead((char*)RA_ENGINE_LOCATION, &raEngineFile, 0, raEngineSize);
+			fileRead((char*) RA_ENGINE_RUN_LOCATION, &raEngineFile, 0, raEngineSize);
 			dbg_printf("RA Engine loaded\n");
 		}
 

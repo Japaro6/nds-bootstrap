@@ -1871,11 +1871,11 @@ void myIrqHandlerVBlank(void) {
     sharedAddr[9]++;
 	#ifndef TWLSDK
 		// Call the RA engine if it was loaded: 3DS only (32 MB RAM), checked with its magic number
-		if (consoleModel > 0 && *(u32*)RA_ENGINE_LOCATION == RA_ENGINE_MAGIC) {
-			void (*raFrame)(void) = (void (*)(void))(RA_ENGINE_ENTRY | 1);
-			raFrame();
-			raJournalFlush();
-		}
+	if (consoleModel > 0 && *(u32*)RA_ENGINE_RUN_LOCATION == RA_ENGINE_MAGIC) {
+		void (*raFrame)(void) = (void (*)(void))(RA_ENGINE_ENTRY | 1);
+		raFrame();
+		raJournalFlush();
+	}
 	#endif
 
 	#ifdef DEBUG		

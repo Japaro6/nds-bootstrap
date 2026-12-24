@@ -222,7 +222,20 @@ bool scfgBios9i(void) {
 }
 
 bool raEngineEnabled(void) {
-	return (consoleModel > 0 && !dsiModeConfirmed && raEngineCluster != 0 && (raEngineSize > 0 && raEngineSize <= RA_JOURNAL_LOCATION - RA_ENGINE_LOCATION));
+	return (consoleModel > 0 && !dsiModeConfirmed
+		&& dsiWramAccess && !dsiWramMirrored && ce7Location != CARDENGINEI_ARM7_LOCATION_ALT
+		&& raEngineCluster != 0 && raEngineSize > 0 && raEngineSize <= RA_ENGINE_RUN_SIZE);
+}
+
+// Size of the DSi WRAM usable from 0x03700000 for ROM data
+u32 wramFreeSize(void) {
+	u32 size = 0x80000;
+	if (colorLutEnabled) {
+		size = 0x32800;
+	} else if (raEngineEnabled()) {
+		size = RA_WRAM_FREE_SIZE;
+	}
+	return size;
 }
 
 static void initMBK(void) {
@@ -921,7 +934,7 @@ static bool isROMLoadableInRAM(const tDSiHeader* dsiHeader, const tNDSHeader* nd
 	) {
 		const bool twlType = (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed);
 		const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
-		u32 wramSize = (dsiWramAccess && !dsiWramMirrored) ? (colorLutEnabled ? 0x32800 : 0x80000) : 0;
+		u32 wramSize = (dsiWramAccess && !dsiWramMirrored) ? wramFreeSize() : 0;
 		if (ce7Location == CARDENGINEI_ARM7_LOCATION) {
 			wramSize += 0x8000; // Shared 32KB of WRAM is available for ARM9 to use
 			sharedWramEnabled = true;
@@ -1323,7 +1336,7 @@ static void loadNitroFileInfoIntoRAM(const tNDSHeader* ndsHeader, aFile* romFile
 	if (baseFatSize == 0) return;
 
 	const u32 size = (baseFatOff-baseFntOff)+baseFatSize;
-	if (size > (colorLutEnabled ? 0x32800 : 0x80000)) return;
+	if (size > wramFreeSize()) return;
 
 	sdmmc_set_ndma_slot(0);
 	fileRead((char*)0x03700000, romFile, baseFntOff, size);
@@ -2351,7 +2364,7 @@ int arm7_main(void) {
 			cheatEngineOffset = (ce7Location == CARDENGINEI_ARM7_LOCATION_ALT) ? CHEAT_ENGINE_LOCATION_ALT : CHEAT_ENGINE_LOCATION;
 		}
 
-		if ((dsiWramAccess && !dsiWramMirrored) && ((ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed && *(u32*)0x02FFE198 != 0) || !ROMsupportsDsiMode(ndsHeader) || !dsiModeConfirmed) && (*(u32*)(COLOR_LUT_BUFFERED_LOCATION-4) == 0x54554C63)) {
+		if (!raEngineEnabled() && (dsiWramAccess && !dsiWramMirrored) && ((ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed && *(u32*)0x02FFE198 != 0) || !ROMsupportsDsiMode(ndsHeader) || !dsiModeConfirmed) && (*(u32*)(COLOR_LUT_BUFFERED_LOCATION-4) == 0x54554C63)) {
 			dbg_printf("Screen color filter enabled\n");
 
 			if (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) {
@@ -2593,6 +2606,7 @@ int arm7_main(void) {
 	}
 
 	arm9_boostVram = boostVram;
+	arm9_raEngineWram = raEngineEnabled();
 
 	if (esrbScreenPrepared) {
 		while (!esrbImageLoaded) {

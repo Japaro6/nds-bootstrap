@@ -53,6 +53,7 @@ bool arm9_supportsDSiMode = false;
 bool dsiModeConfirmed = false;
 static bool colorLutEnabled = false;
 bool arm9_boostVram = false;
+volatile bool arm9_raEngineWram = false; // keep WRAM-B slots 4-7 on ARM7 for the RA engine
 u32 arm9_SCFG_EXT = 0;
 u16 arm9_SCFG_CLK = 0;
 volatile bool esrbScreenPrepared = false;
@@ -389,7 +390,9 @@ void arm9_main(void) {
 				arm9_SCFG_CLK = REG_SCFG_CLK;
 				// transferToArm9(15);
 				for (int i = 0; i < 16; i++) {
-					transferToArm9(i);
+					if (!arm9_raEngineWram || i < 4 || i > 7) { // slots 4-7 stay on ARM7 for the RA engine
+						transferToArm9(i);
+					}
 				}
 				// lock SCFG
 				REG_SCFG_EXT &= ~(1UL << 31);

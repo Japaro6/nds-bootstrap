@@ -234,6 +234,7 @@ int hookNdsRetailArm9(
 	const char* romTid = getRomTid(ndsHeader);
 	const bool laterSdk = ((moduleParams->sdk_version >= 0x2008000 && moduleParams->sdk_version != 0x2012774) || moduleParams->sdk_version == 0x20029A8);
 	extern bool raEngineEnabled(void);
+	extern u32 wramFreeSize(void);
 
 	ce9->fileCluster            = fileCluster;
 	ce9->saveCluster            = saveCluster;
@@ -296,7 +297,7 @@ int hookNdsRetailArm9(
 	}
 	if (!ROMinRAM && dsiWramAccess && !dsiWramMirrored && (ndsHeader->unitCode == 0 || !dsiModeConfirmed) && baseFatSize != 0) {
 		const u32 fntFatSize = (baseFatOff-baseFntOff)+baseFatSize;
-		if (fntFatSize <= (colorLutEnabled ? 0x32800 : 0x80000)) {
+		if (fntFatSize <= wramFreeSize()) {
 			ce9->fntSrc = baseFntOff;
 			ce9->fntFatSize = fntFatSize;
 			ce9->valueBits |= b_fntFatCached;
