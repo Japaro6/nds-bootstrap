@@ -19,6 +19,7 @@
 #include "nds_loader_arm9.h"
 #include "conf_sd.h"
 #include "version.h"
+#include "ra_chain.h"
 
 #define REG_SCFG_EXT7 *(u32*)0x02FFFDF0
 
@@ -618,6 +619,11 @@ int main(int argc, char** argv) {
 	int status = loadFromSD(conf, argv[0]);
 	sdFound = (conf->sdFound && !conf->b4dsMode);
 	bootstrapOnFlashcard = conf->bootstrapOnFlashcard;
+	// Start the RA sync program first, only once
+	bool raDone = argc >= 2 && strcmp(argv[1], "ra-done") == 0;
+	if (status == 0 && !raDone && raChainPrepare("sd:/_nds/ra/ra_sync.nds", argv[0])) {
+			exit(0);
+	}
 
 	if (status == 0) {
 		status = runNdsFile(conf);
