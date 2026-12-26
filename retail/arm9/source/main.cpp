@@ -20,6 +20,7 @@
 #include "conf_sd.h"
 #include "version.h"
 #include "ra_chain.h"
+#include "ra_pending.h"
 
 #define REG_SCFG_EXT7 *(u32*)0x02FFFDF0
 
@@ -621,7 +622,9 @@ int main(int argc, char** argv) {
 	bootstrapOnFlashcard = conf->bootstrapOnFlashcard;
 	// Start the RA sync program first, only once
 	bool raDone = argc >= 2 && strcmp(argv[1], "ra-done") == 0;
-	if (status == 0 && !raDone && raChainPrepare("sd:/_nds/ra/ra_sync.nds", argv[0])) {
+	 if (status == 0 && !raDone && !raJournalPath.empty()
+                && raSyncNeeded(raSetPath.c_str(), raJournalPath.c_str())
+                && raChainPrepare("sd:/_nds/ra/ra_sync.nds", argv[0])) {
 			exit(0);
 	}
 
