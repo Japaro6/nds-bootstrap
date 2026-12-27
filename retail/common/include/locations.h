@@ -214,7 +214,7 @@
 #define dev_CACHE_SLOTS_16KB        dev_CACHE_ADRESS_SIZE/0x4000
 #define dev_CACHE_SLOTS_16KB_TWLSDK dev_CACHE_ADRESS_SIZE_TWLSDK/0x4000
 
-#define RA_ENGINE_SIZE 0x100000 // 1 MB: heap, journal and set
+#define RA_ENGINE_SIZE 0x180000 // 1.5 MB: heap, journal and set
 #define RA_ENGINE_RUN_LOCATION 0x03740000 // fast internal WRAM-B, slots 2-7
 #define RA_ENGINE_RUN_SIZE 0x30000
 #define RA_WRAM_FREE_SIZE (RA_ENGINE_RUN_LOCATION - 0x03700000) // WRAM left below the engine
