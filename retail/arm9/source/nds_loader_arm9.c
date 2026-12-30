@@ -235,7 +235,7 @@ static bool dldiPatchLoader (data_t *binData, u32 binSize, bool clearBSS, bool a
 	return true;
 }
 
-int runNds(u32 cluster, u32 saveCluster, u32 donorTwlCluster, /* u32 gbaCluster, u32 gbaSavCluster, */ u32 quitCluster, u32 wideCheatCluster, u32 apPatchCluster, u32 apPatchPostCardReadCluster, u32 dsi2dsSavePatchCluster, u32 cheatCluster, u32 patchOffsetCacheCluster, u32 ramDumpCluster, u32 srParamsCluster, u32 screenshotCluster, u32 apFixOverlaysCluster, u32 musicCluster, u32 pageFileCluster, u32 manualCluster, u32 sharedFontCluster, u32 raEngineCluster, u32 raEngineSize, u32 raSetCluster, u32 raSetSize, u32 raJournalCluster, u32 raJournalSize, configuration* conf) {
+int runNds(u32 cluster, u32 saveCluster, u32 donorTwlCluster, /* u32 gbaCluster, u32 gbaSavCluster, */ u32 quitCluster, u32 wideCheatCluster, u32 apPatchCluster, u32 apPatchPostCardReadCluster, u32 dsi2dsSavePatchCluster, u32 cheatCluster, u32 patchOffsetCacheCluster, u32 ramDumpCluster, u32 srParamsCluster, u32 screenshotCluster, u32 apFixOverlaysCluster, u32 musicCluster, u32 pageFileCluster, u32 manualCluster, u32 sharedFontCluster, u32 raEngineCluster, u32 raEngineSize, u32 raSetCluster, u32 raSetSize, u32 raJournalCluster, u32 raJournalSize, u32 raNoticesCluster, configuration* conf) {
 	nocashMessage("runNds");
 
 	// Load bootloader binary
@@ -315,6 +315,7 @@ int runNds(u32 cluster, u32 saveCluster, u32 donorTwlCluster, /* u32 gbaCluster,
 	loader->raSetSize                   = raSetSize;
 	loader->raJournalCluster            = raJournalCluster;
 	loader->raJournalSize               = raJournalSize;
+	loader->raNoticesCluster            = raNoticesCluster;
 	loader->patchOffsetCacheFileCluster = patchOffsetCacheCluster;
 	loader->ramDumpCluster              = ramDumpCluster;
 	loader->srParamsFileCluster         = srParamsCluster;

@@ -83,6 +83,7 @@ extern std::string sharedFontPath;
 extern std::string raEnginePath;
 extern std::string raSetPath;
 extern std::string raJournalPath;
+extern std::string raNoticesPath;
 
 extern u8* lz77ImageBuffer;
 #define sizeof_lz77ImageBuffer 0x30000
@@ -310,6 +311,11 @@ static void setRaPaths(configuration* conf) {
 				raJournalPath.append("/");
 				raJournalPath.append(hash);
 				raJournalPath.append(".bin");
+
+				raNoticesPath = conf->bootstrapOnFlashcard ? "fat:" : "sd:";
+				raNoticesPath.append("/_nds/ra/notices/");
+				raNoticesPath.append(hash);
+				raNoticesPath.append(".bin");
 			}
 	}
 }

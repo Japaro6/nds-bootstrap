@@ -360,6 +360,8 @@ int hookNdsRetailArm7(
 	extern u32 raJournalCluster;
 	extern u32 raJournalSize;
 
+	extern u32 raNoticesCluster;
+
 
 	// if (!ce7NotFound) {
 	/*	u32 intr_vblank_orig_return = *(u32*)0x2FFC004;
@@ -576,6 +578,16 @@ int hookNdsRetailArm7(
 				fileRead((char*)RA_JOURNAL_LOCATION, &raJournalFile, 0, RA_JOURNAL_SIZE);
 				ce7->raJournalCluster = raJournalCluster;
 				dbg_printf("RA journal loaded\n");
+			}
+		}
+		toncset((char*)RA_NOTICES_LOCATION, 0, RA_NOTICES_SIZE);
+		if (raNoticesCluster != 0) {
+			aFile raNoticesFile;
+			getFileFromCluster(&raNoticesFile, raNoticesCluster, bootstrapOnFlashcard);
+			if (raNoticesFile.firstCluster != CLUSTER_FREE) {
+				fileRead((char*)RA_NOTICES_LOCATION, &raNoticesFile, 0, RA_NOTICES_HEADER_SIZE);
+				*(u32*)RA_NOTICES_CLUSTER = raNoticesCluster;
+				dbg_printf("RA notifications loaded\n");
 			}
 		}
 	}

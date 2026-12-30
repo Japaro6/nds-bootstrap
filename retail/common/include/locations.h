@@ -230,4 +230,18 @@
 #define RA_RECORD_SIZE 16
 #define RA_JOURNAL_RECORDS (RA_JOURNAL_SIZE / RA_RECORD_SIZE)
 
+// Notifications of the game, made by RA Sync. The start of the file (magic number, count,
+// checksum, zero, IDs) stays in memory, the notifications are read one by one.
+#define RA_NOTICES_SIZE 0x2000
+#define RA_NOTICES_LOCATION (RA_JOURNAL_LOCATION - RA_NOTICES_SIZE)
+#define RA_NOTICES_MAGIC 0x314E4152 // "RAN1"
+#define RA_NOTICES_HEADER_SIZE 0x1000
+#define RA_NOTICE_SIZE 0x400
+#define RA_NOTICES_COUNT (RA_NOTICES_LOCATION + 4)
+#define RA_NOTICES_CLUSTER (RA_NOTICES_LOCATION + 12) // written by the bootloader in place of the zero
+#define RA_NOTICE_LOCATION (RA_NOTICES_LOCATION + RA_NOTICES_HEADER_SIZE) // the last one read
+#define RA_NOTICE_REQUEST (RA_NOTICE_LOCATION + RA_NOTICE_SIZE) // number asked by the engine (1 = first), then the result
+#define RA_NOTICE_READY 0xFFFFFFFF
+#define RA_NOTICE_FAILED 0xFFFFFFFE
+
 #endif // LOCATIONS_H

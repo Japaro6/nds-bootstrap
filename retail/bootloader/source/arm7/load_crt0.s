@@ -98,6 +98,7 @@
 	.global raSetSize
 	.global raJournalCluster
 	.global raJournalSize
+	.global raNoticesCluster
 @---------------------------------------------------------------------------------
 	.align	4
 	.arm
@@ -277,6 +278,8 @@ raSetSize:
 raJournalCluster:
 	.word	0x00000000
 raJournalSize:
+	.word	0x00000000
+raNoticesCluster:
 	.word	0x00000000
 .align 4
 

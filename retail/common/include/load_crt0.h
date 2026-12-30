@@ -83,6 +83,7 @@ typedef struct loadCrt0 {
 	u32  raSetSize;
 	u32  raJournalCluster;
 	u32  raJournalSize;
+	u32  raNoticesCluster;
 } loadCrt0;
 
 #endif // LOAD_CRT0_H

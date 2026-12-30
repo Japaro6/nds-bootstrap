@@ -174,6 +174,8 @@ static aFile screenshotFile;
 static aFile pageFile;
 static aFile manualFile;
 static aFile raJournalFile;
+static aFile raNoticesFile;
+static u32 raNotices = 0; // number of notifications in this file, 0 if there is no file
 static u32 raSavedRecords = 0; // journal records already on the SD card
 static volatile bool sdBusy = false; // SD access in progress without saveMutex
 
@@ -302,6 +304,10 @@ static void driveInitialize(void) {
 		getFileFromCluster(&raJournalFile, raJournalCluster, (valueBits & bootstrapOnFlashcard));
 		while (raSavedRecords < RA_JOURNAL_RECORDS && *(vu32*)(RA_JOURNAL_LOCATION + raSavedRecords * RA_RECORD_SIZE) != 0) {
 			raSavedRecords++;
+		}
+		if (*(vu32*)RA_NOTICES_LOCATION == RA_NOTICES_MAGIC) {
+			getFileFromCluster(&raNoticesFile, *(vu32*)RA_NOTICES_CLUSTER, (valueBits & bootstrapOnFlashcard));
+			raNotices = *(vu32*)RA_NOTICES_COUNT;
 		}
 	}
 	#endif
@@ -1862,6 +1868,25 @@ static void raJournalFlush(void) {
 			unlockMutex(&saveMutex);
 	}
 }
+
+// Reads the notification asked by the RA engine, with the same rules as the journal.
+static void raNoticeRead(void) {
+	const u32 number = *(vu32*)RA_NOTICE_REQUEST;
+	if (number > 0 && number <= raNotices && driveInited
+		&& !readOngoing && !sdBusy && !isSdEjected()
+		&& tryLockMutex(&saveMutex)) {
+			const u32 offset = RA_NOTICES_HEADER_SIZE + (number - 1) * RA_NOTICE_SIZE;
+
+			const int oldIME = enterCriticalSection();
+			sdmmc_set_ndma_slot(4);
+			const u32 size = fileRead((char*)RA_NOTICE_LOCATION, &raNoticesFile, offset, RA_NOTICE_SIZE);
+			sdmmc_set_ndma_slot(0);
+			leaveCriticalSection(oldIME);
+
+			*(vu32*)RA_NOTICE_REQUEST = size == RA_NOTICE_SIZE ? RA_NOTICE_READY : RA_NOTICE_FAILED;
+			unlockMutex(&saveMutex);
+	}
+}
 #endif
 
 
@@ -1875,6 +1900,7 @@ void myIrqHandlerVBlank(void) {
 		void (*raFrame)(void) = (void (*)(void))(RA_ENGINE_ENTRY | 1);
 		raFrame();
 		raJournalFlush();
+		raNoticeRead();
 	}
 	#endif
 
