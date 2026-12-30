@@ -2123,8 +2123,14 @@ void myIrqHandlerVBlank(void) {
 		}
 	}
 
-	if (REG_IE & IRQ_NETWORK) {
-		REG_IE &= ~IRQ_NETWORK; // DSi RTC fix
+	bool raIsSending = false;
+	#ifndef TWLSDK
+	// The RA engine uses this interrupt while it sends a message, with its own handler
+	const u32 irqHandler = *(vu32*)0x0380FFFC;
+	raIsSending = irqHandler >= RA_ENGINE_RUN_LOCATION && irqHandler < RA_ENGINE_RUN_LOCATION + RA_ENGINE_RUN_SIZE;
+	#endif
+	if ((REG_IE & IRQ_NETWORK) && !raIsSending) {
+			REG_IE &= ~IRQ_NETWORK; // DSi RTC fix
 	}
 
 	bool wifiIrqCheck = (REG_WIFIIRQ != 0);
